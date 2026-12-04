@@ -270,15 +270,12 @@
           .fromTo(p.querySelector(".ix__answer"), { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 1, ease: "expo.out" }, 0.35);
       }
 
-      // phones: a flick scrolls far, so give each challenge more room,
-      // let the hand turn with the finger, and settle on the nearest numeral
+      // phones: a flick scrolls far, so give each challenge more room
+      // and let the hand turn with the finger (no snapping: it fought the
+      // phone's own momentum scroll and trapped the page)
       const per = isPhone ? 1.3 : 0.75;
       const st = ScrollTrigger.create({
         trigger: ix, start: "top top", end: () => "+=" + window.innerHeight * per * N, pin: true, pinSpacing: true, anticipatePin: 1,
-        snap: isPhone ? {
-          snapTo: (v) => (Math.min(N - 1, Math.max(0, Math.round(v * N - 0.5))) + 0.5) / N,
-          duration: { min: 0.35, max: 0.9 }, delay: 0.12, ease: "power2.inOut",
-        } : false,
         onUpdate: (self) => {
           gsap.set(prog, { strokeDashoffset: C * (1 - self.progress) });
           if (isPhone) {
