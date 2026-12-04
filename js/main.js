@@ -242,6 +242,7 @@
       const hand = ix.querySelector(".ix__hand");
       const prog = ix.querySelector(".ix__progress");
       const C = 2 * Math.PI * 250;
+      const isPhone = window.matchMedia("(max-width: 860px)").matches;
       const N = panels.length;
       gsap.set(prog, { strokeDasharray: C, strokeDashoffset: C });
       gsap.set(hand, { rotation: 0, svgOrigin: "300 300" });
@@ -251,8 +252,9 @@
         if (i === active) return;
         const prev = panels[active];
         active = i;
-        // the hand jumps to the next numeral like a watch movement
-        gsap.to(hand, { rotation: i * 72, svgOrigin: "300 300", duration: 0.9, ease: "back.out(2.2)", overwrite: true });
+        // desktop: the hand jumps to the next numeral like a watch movement
+        // (on phones the hand follows the finger instead — see onUpdate)
+        if (!isPhone) gsap.to(hand, { rotation: i * 72, svgOrigin: "300 300", duration: 0.9, ease: "back.out(2.2)", overwrite: true });
         markers.forEach((m, k) => m.classList.toggle("is-active", k === i));
         navBtns.forEach((b, k) => b.classList.toggle("is-active", k === i));
         cur.textContent = String(i + 1).padStart(2, "0");
@@ -268,10 +270,21 @@
           .fromTo(p.querySelector(".ix__answer"), { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 1, ease: "expo.out" }, 0.35);
       }
 
+      // phones: a flick scrolls far, so give each challenge more room,
+      // let the hand turn with the finger, and settle on the nearest numeral
+      const per = isPhone ? 1.3 : 0.75;
       const st = ScrollTrigger.create({
-        trigger: ix, start: "top top", end: () => "+=" + window.innerHeight * 0.75 * N, pin: true, pinSpacing: true, anticipatePin: 1,
+        trigger: ix, start: "top top", end: () => "+=" + window.innerHeight * per * N, pin: true, pinSpacing: true, anticipatePin: 1,
+        snap: isPhone ? {
+          snapTo: (v) => (Math.min(N - 1, Math.max(0, Math.round(v * N - 0.5))) + 0.5) / N,
+          duration: { min: 0.35, max: 0.9 }, delay: 0.12, ease: "power2.inOut",
+        } : false,
         onUpdate: (self) => {
           gsap.set(prog, { strokeDashoffset: C * (1 - self.progress) });
+          if (isPhone) {
+            const r = Math.min(N - 1, Math.max(0, self.progress * N - 0.5)) * 72;
+            gsap.to(hand, { rotation: r, svgOrigin: "300 300", duration: 0.45, ease: "power3.out", overwrite: true });
+          }
           show(Math.min(N - 1, Math.floor(self.progress * N)));
         },
       });
