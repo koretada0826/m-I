@@ -53,6 +53,17 @@
     return r;
   }
 
+  // Only react when the WIDTH changes: mobile browsers fire "resize" every time
+  // the address bar slides in/out while scrolling, which would redraw needlessly.
+  function onWidthResize(fn) {
+    let w = window.innerWidth;
+    window.addEventListener("resize", () => {
+      if (window.innerWidth === w) return;
+      w = window.innerWidth;
+      fn();
+    });
+  }
+
   function write(canvas, opts = {}) {
     const view = opts.view || MI_VIEW;
     const src = (opts.strokes || MI_STROKES).filter((s) => !(opts.noFlourish && s.flourish));
@@ -202,14 +213,18 @@
 
     if (opts.instant) {
       drawAll();
-      window.addEventListener("resize", drawAll);
+      onWidthResize(drawAll);
       return Promise.resolve();
     }
 
     function idleLoop() {
       if (!fctx) return;
-      let last = performance.now(), next = last + 400;
+      let last = performance.now(), next = last + 400, onScreen = true;
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver((e) => { onScreen = e[0].isIntersecting; }).observe(fx);
+      }
       function loop(now) {
+        if (!onScreen) { last = now; requestAnimationFrame(loop); return; }
         if (sheen < 0 && now > next) sheen = 0;
         if (sheen >= 0) {
           sheen += (now - last) / 1900;
@@ -234,7 +249,7 @@
       function frame(now) {
         if (si >= strokes.length) {
           if (nib) { nib.classList.add("is-off"); nibLift = 0; }
-          window.addEventListener("resize", drawAll);
+          onWidthResize(drawAll);
           idleLoop();
           resolve();
           return;

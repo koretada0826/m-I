@@ -8,8 +8,8 @@
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isSmall = window.innerWidth < 768;
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isSmall, alpha: false, powerPreference: isSmall ? "low-power" : "default" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, isSmall ? 1.5 : 2));
   renderer.setClearColor(0x060d18, 1);
 
   const scene = new THREE.Scene();
@@ -118,8 +118,13 @@
     mouse.ty = (e.clientY / window.innerHeight - 0.5) * 2;
   });
 
+  let lastW = 0;
   function resize() {
-    const w = window.innerWidth, h = window.innerHeight;
+    const w = window.innerWidth;
+    // phones: the address bar changes the height while scrolling — ignore that
+    if (w === lastW) return;
+    lastW = w;
+    const h = Math.max(window.innerHeight, document.documentElement.clientHeight);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.fov = w < 768 ? 70 : 55;

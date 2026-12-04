@@ -9,7 +9,11 @@
   const isHome = body.dataset.page === "home";
 
   if (hasGSAP && !reduce) html.classList.add("js-motion");
-  if (hasGSAP) gsap.registerPlugin(ScrollTrigger);
+  if (hasGSAP) {
+    gsap.registerPlugin(ScrollTrigger);
+    // don't recalculate every pinned section when the phone's address bar slides
+    ScrollTrigger.config({ ignoreMobileResize: true });
+  }
 
   /* ---------- Smooth scroll (Lenis) ---------- */
   let lenis = null;
@@ -476,7 +480,12 @@
     update();
     window.addEventListener("scroll", update, { passive: true });
     if (lenis) lenis.on("scroll", update);
-    window.addEventListener("resize", () => { measure(); update(); });
+    let lastW = window.innerWidth;
+    window.addEventListener("resize", () => {
+      if (window.innerWidth === lastW) return;
+      lastW = window.innerWidth;
+      measure(); update();
+    });
   }
 
   /* ---------- Sub pages: curtain + title ---------- */
